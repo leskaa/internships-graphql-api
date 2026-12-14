@@ -1,5 +1,7 @@
 # internship-graphql-api
 
+> **Deprecated — unmaintained.** This repository is retained solely as a historical portfolio project. The former Heroku deployment is no longer available; the instructions below are for local reference, not a supported service.
+
 ### Setting up the Development Environment
 
 * Install **`docker`** and **`docker-compose`**.
