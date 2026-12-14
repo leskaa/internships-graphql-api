@@ -1,23 +1,23 @@
 import 'reflect-metadata';
-import { createConnection as CreateMongoConnection, getConnectionOptions } from 'typeorm';
+import { ApolloServer } from '@apollo/server';
+import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
+import { expressMiddleware } from '@as-integrations/express4';
+import { RedisStore } from 'connect-redis';
+import cors from 'cors';
 import express from 'express';
-import redis from 'redis';
 import session from 'express-session';
-import connectRedis from 'connect-redis';
-import { ApolloServer } from 'apollo-server-express';
-import { buildSchema } from 'type-graphql';
-import InternshipResolver from './resolvers/InternshipResolver';
-import AuthResolver from './resolvers/AuthResolver';
+import { createClient } from 'redis';
+import dataSource from './dataSource';
+import MyContext from './graphql-types/MyContext';
+import buildApiSchema from './schema';
 
 (async () => {
   const app = express();
 
   // Setup Redis / Sessions
-  const RedisStore = connectRedis(session);
-  const redisClient =
-    process.env.REDIS_URL != null
-      ? redis.createClient(process.env.REDIS_URL)
-      : redis.createClient();
+  const redisClient = createClient({ url: process.env.REDIS_URL });
+  redisClient.on('error', (error) => console.error('Redis client error', error));
+  await redisClient.connect();
 
   app.use(
     session({
@@ -36,20 +36,25 @@ import AuthResolver from './resolvers/AuthResolver';
   );
 
   // Setup MongoDB Connection
-  const dbOptions = await getConnectionOptions(process.env.NODE_ENV || 'development');
-  Object.assign(dbOptions, { url: process.env.MONGODB_URI });
-  await CreateMongoConnection({ ...dbOptions, name: 'default' });
+  await dataSource.initialize();
 
   // Setup Apollo GraphQL Server
-  const apolloServer = new ApolloServer({
-    schema: await buildSchema({
-      resolvers: [AuthResolver, InternshipResolver],
-    }),
-    context: ({ req, res }) => ({ req, res }),
-    playground: true,
+  const apolloServer = new ApolloServer<MyContext>({
+    schema: await buildApiSchema(),
+    plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true, includeCookies: true })],
     introspection: true,
+    allowBatchedHttpRequests: true,
   });
-  apolloServer.applyMiddleware({ app, cors: true });
+  await apolloServer.start();
+  app.use('/.well-known/apollo/server-health', (_req, res) => {
+    res.type('application/health+json').json({ status: 'pass' });
+  });
+  app.use(
+    '/graphql',
+    cors(),
+    express.json(),
+    expressMiddleware(apolloServer, { context: async ({ req, res }) => ({ req, res }) }),
+  );
 
   // Start the server
   const port = process.env.PORT || 4000;

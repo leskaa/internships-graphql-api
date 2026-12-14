@@ -1,4 +1,5 @@
-import { Entity, ObjectIdColumn, Column, CreateDateColumn, ObjectID } from 'typeorm';
+import { ObjectId } from 'mongodb';
+import { Entity, ObjectIdColumn, Column, CreateDateColumn } from 'typeorm';
 import { ObjectType, Field, Int, ID } from 'type-graphql';
 import Compensation from './Compensation';
 import Student from './Student';
@@ -8,7 +9,7 @@ import Student from './Student';
 export default class UnverifiedInternship {
   @Field(() => ID)
   @ObjectIdColumn()
-  _id: ObjectID;
+  _id: ObjectId;
 
   @Field()
   @Column()

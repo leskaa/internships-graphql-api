@@ -1,12 +1,13 @@
-import { Entity, Column, BaseEntity, ObjectIdColumn } from 'typeorm';
-import { Field, ObjectType } from 'type-graphql';
+import { ObjectId } from 'mongodb';
+import { Entity, Column, ObjectIdColumn } from 'typeorm';
+import { Field, Float, ObjectType } from 'type-graphql';
 
 @ObjectType()
 @Entity()
-export default class User extends BaseEntity {
-  @Field()
+export default class User {
+  @Field(() => Float)
   @ObjectIdColumn()
-  id: number;
+  id: ObjectId;
 
   @Field()
   @Column('text', { unique: true })
