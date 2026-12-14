@@ -1,4 +1,3 @@
-/* eslint-disable no-param-reassign */
 import { Query, Resolver, Mutation, Arg, UseMiddleware } from 'type-graphql';
 import { ObjectId } from 'mongodb';
 import dataSource from '../dataSource';
